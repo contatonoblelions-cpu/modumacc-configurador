@@ -18,6 +18,7 @@ export function RoomSizeForm() {
   const [stoveWidth, setStoveWidth] = useState('');
   const [stoveHeight, setStoveHeight] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [ambiente, setAmbiente] = useState<'cozinha' | 'dormitorio'>('cozinha');
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -104,6 +105,34 @@ export function RoomSizeForm() {
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-4 py-6">
       <div className="rounded-2xl border border-white/60 bg-white/70 p-6 shadow-xl shadow-brand-navy-900/5 backdrop-blur-xl sm:p-8">
+      {/* Chave de ambiente: Cozinha (ativo) | Dormitorio (Em breve). As duas
+          clicaveis; Dormitorio mostra um aviso no lugar do formulario. */}
+      <div className="mb-6 flex gap-1 rounded-lg bg-brand-silver-100 p-1 text-sm">
+        <button
+          type="button"
+          onClick={() => setAmbiente('cozinha')}
+          className={`flex-1 rounded-md py-2 font-medium transition ${
+            ambiente === 'cozinha' ? 'bg-white text-brand-navy-900 shadow-sm' : 'text-brand-silver-600'
+          }`}
+        >
+          Cozinha
+        </button>
+        <button
+          type="button"
+          onClick={() => setAmbiente('dormitorio')}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 font-medium transition ${
+            ambiente === 'dormitorio' ? 'bg-white text-brand-navy-900 shadow-sm' : 'text-brand-silver-600'
+          }`}
+        >
+          Dormitório
+          <span className="rounded-full bg-brand-accent-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+            Em breve
+          </span>
+        </button>
+      </div>
+
+      {ambiente === 'cozinha' ? (
+      <>
       <h1 className="mb-2 text-2xl font-semibold text-brand-navy-900">Monte sua cozinha</h1>
       <p className="mb-8 text-brand-silver-700">
         Informe as medidas do espaço disponível. Você vai montar a parede
@@ -257,6 +286,19 @@ export function RoomSizeForm() {
           Começar a montar
         </button>
       </form>
+      </>
+      ) : (
+      <div className="flex flex-col items-center gap-3 py-12 text-center">
+        <h1 className="text-2xl font-semibold text-brand-navy-900">Monte seu dormitório</h1>
+        <span className="rounded-full bg-brand-accent-700 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+          Em breve
+        </span>
+        <p className="max-w-sm text-brand-silver-700">
+          Estamos finalizando o Monte seu dormitório. Em breve você vai poder
+          montar o seu quarto por aqui também, do mesmo jeito que monta a cozinha.
+        </p>
+      </div>
+      )}
       </div>
       </div>
     </div>
