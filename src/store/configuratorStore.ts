@@ -6,6 +6,7 @@ import { applyWatermark, buildCollageDataUrl, buildRenderModules, generateRender
 import { resolvePositionCm, packedPositionCm, snapPositionCm } from '../utils/placement';
 import type { PlacedRect } from '../utils/placement';
 import { getModuleBand, getBandYRange, getCountertopRatio } from '../utils/bands';
+import { buildTowerModules, isTower } from '../utils/towers';
 import { FRIDGE_WIDTH_CM, FRIDGE_HEIGHT_CM } from '../utils/fridge';
 import { STOVE_WIDTH_CM, STOVE_HEIGHT_CM } from '../utils/stove';
 
@@ -131,7 +132,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
     loadCatalog: async () => {
           set({ catalogLoading: true, catalogError: null });
           try {
-                  const catalog = await fetchKitchenModules();
+                  const catalog = [...(await fetchKitchenModules()), ...buildTowerModules()];
                   // Padrao: puxador Aluminio (prata) e cor Branco -- a pessoa avanca direto
                   // sem precisar escolher; se quiser, troca nas bolinhas (pedido do cliente).
                   const finishes = [...new Set(catalog.flatMap((m) => m.availableFinishes))];
@@ -188,6 +189,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
                   widthCm: m.widthCm,
                   heightCm: m.heightCm,
                   superior: getModuleBand(m.moduleName) === 'superior',
+                  tower: isTower(m.moduleName),
           }));
           const fridge = get().fridge;
           if (fridge) {
@@ -212,7 +214,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
           const packed = packedPositionCm(others, size, room, yBounds, band === 'base' ? 'bottom' : 'top');
           const resolvedRaw =
               position === undefined ? packed : resolvePositionCm(others, position, size, room, packed, yBounds);
-          const resolved = snapPositionCm(others, resolvedRaw, size, room, yBounds, band === 'superior');
+          const resolved = snapPositionCm(others, resolvedRaw, size, room, yBounds, band === 'superior', isTower(mod.name));
       const placed: PlacedModule = {
               instanceId: `inst-${++instanceCounter}`,
               moduleId: mod.id,
@@ -240,7 +242,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
           if (!room) return;
           const others: PlacedRect[] = modules
             .filter((m) => m.instanceId !== instanceId)
-            .map((m) => ({ x: m.offsetXCm, y: m.offsetYCm, widthCm: m.widthCm, heightCm: m.heightCm, superior: getModuleBand(m.moduleName) === 'superior' }));
+            .map((m) => ({ x: m.offsetXCm, y: m.offsetYCm, widthCm: m.widthCm, heightCm: m.heightCm, superior: getModuleBand(m.moduleName) === 'superior', tower: isTower(m.moduleName) }));
           const fridgeObstacle = get().fridge;
           if (fridgeObstacle) {
                   others.push({
@@ -278,6 +280,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
                   room,
                   yBounds,
                   band === 'superior',
+                  isTower(item.moduleName),
                 );
           set({
                   modules: modules.map((m) =>
