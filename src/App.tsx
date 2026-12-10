@@ -13,6 +13,7 @@ import { useConfiguratorStore } from './store/configuratorStore';
 import { WALL_DROPPABLE_ID } from './components/BuildCanvas';
 import { getModuleBand, getBandYRange } from './utils/bands';
 import { snapPositionCm } from './utils/placement';
+import { isTower } from './utils/towers';
 import { AppBackground } from './components/AppBackground';
 import { Header } from './components/Header';
 import { RoomSizeForm } from './components/RoomSizeForm';
@@ -149,8 +150,8 @@ function App() {
 
     const others = modules
       .filter((m) => !(data.type === 'placed-module' && m.instanceId === data.instanceId))
-      .map((m) => ({ x: m.offsetXCm, y: m.offsetYCm, widthCm: m.widthCm, heightCm: m.heightCm }));
-    const snapped = snapPositionCm(others, { x: rawX, y }, { widthCm, heightCm }, room, { minY, maxY });
+      .map((m) => ({ x: m.offsetXCm, y: m.offsetYCm, widthCm: m.widthCm, heightCm: m.heightCm, superior: getModuleBand(m.moduleName) === 'superior', tower: isTower(m.moduleName) }));
+    const snapped = snapPositionCm(others, { x: rawX, y }, { widthCm, heightCm }, room, { minY, maxY }, band === 'superior', isTower(data.moduleName));
 
     return { x: snapped.x, y: snapped.y, widthCm, heightCm };
   }
