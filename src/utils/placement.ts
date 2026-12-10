@@ -127,7 +127,9 @@ export function snapPositionCm(
   const yCandidates: number[] = [minY, maxY];
   for (const o of others) {
     if (o.noSnap) continue; // geladeira/fogao nao atraem o ima
-    if (!!o.tower !== selfTower) continue; // torre so cola em torre; normal so em normal
+    // Torre faz ima com torre ou com modulo INFERIOR (base) -- nunca com aereo (superior).
+    if (selfTower && o.superior) continue;
+    if (o.tower && selfSuperior) continue;
     yCandidates.push(o.y);                               // topo alinha com topo
     yCandidates.push(o.y + o.heightCm - size.heightCm);  // base alinha com base
     if (canStackY(o)) {
@@ -148,7 +150,9 @@ export function snapPositionCm(
   const xCandidates: number[] = [0, maxX];
   for (const o of others) {
     if (o.noSnap) continue; // geladeira/fogao nao atraem o ima
-    if (!!o.tower !== selfTower) continue; // torre so cola em torre; normal so em normal
+    // Torre faz ima com torre ou com modulo INFERIOR (base) -- nunca com aereo (superior).
+    if (selfTower && o.superior) continue;
+    if (o.tower && selfSuperior) continue;
     if (canSideX(o)) {
       xCandidates.push(o.x + o.widthCm);                 // rente a direita do vizinho
       xCandidates.push(o.x - size.widthCm);              // rente a esquerda do vizinho
