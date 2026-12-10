@@ -94,8 +94,10 @@ export function snapPositionCm(
   const horizontallyOverlaps = (o: PlacedRect) =>
     pos.x < o.x + o.widthCm && pos.x + size.widthCm > o.x;
   // Modulos superiores encaixam ao chegar PERTO (dentro de SNAP_CM) por qualquer lado.
+  // Aereos (superiores): ima mais forte (~30cm), pra grudar/alinhar igual aos inferiores (VD17).
+  const SNAP = selfSuperior ? 30 : SNAP_CM;
   const horizontallyNear = (o: PlacedRect) =>
-    pos.x < o.x + o.widthCm + SNAP_CM && pos.x + size.widthCm > o.x - SNAP_CM;
+    pos.x < o.x + o.widthCm + SNAP && pos.x + size.widthCm > o.x - SNAP;
   const canStackY = (o: PlacedRect) =>
     selfSuperior && o.superior ? horizontallyNear(o) : horizontallyOverlaps(o);
 
@@ -106,7 +108,7 @@ export function snapPositionCm(
     candidates: number[],
   ): number {
     let best = value;
-    let bestDist = SNAP_CM;
+    let bestDist = SNAP;
     for (const c of candidates) {
       if (c < min - EPS || c > max + EPS) continue;
       const dist = Math.abs(c - value);
@@ -144,7 +146,7 @@ export function snapPositionCm(
   const vOverlapAtSnapY = (o: PlacedRect) =>
     snappedY < o.y + o.heightCm && snappedY + size.heightCm > o.y;
   const vNearAtSnapY = (o: PlacedRect) =>
-    snappedY < o.y + o.heightCm + SNAP_CM && snappedY + size.heightCm > o.y - SNAP_CM;
+    snappedY < o.y + o.heightCm + SNAP && snappedY + size.heightCm > o.y - SNAP;
   const canSideX = (o: PlacedRect) =>
     selfSuperior && o.superior ? vNearAtSnapY(o) : vOverlapAtSnapY(o);
   const xCandidates: number[] = [0, maxX];
