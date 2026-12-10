@@ -1,3 +1,5 @@
+import { towerShapeKey, towerPhoto } from './towers';
+
 /**
  * Fotos EXATAS de cada módulo, em cada combinação de acabamento x puxador.
  *
@@ -69,6 +71,7 @@ export function getModuleShapeKey(name: string): string | null {
       .replace(/[̀-ͯ]/g, '')
       .toLowerCase();
 
+  if (normalized.includes('torre')) return towerShapeKey(name);
   if (normalized.includes('microondas')) return 'microondas';
     if (normalized.includes('basculante')) return 'basculante';
     if (normalized.includes('nicho')) return 'nicho';
@@ -112,6 +115,8 @@ export function getModulePhoto(
   ): string | null {
     const key = getModuleShapeKey(name);
     if (!key) return null;
+
+  if (key.startsWith('torre')) return towerPhoto(name, finish, handle);
 
   if (key === 'microondas') return '/modules/microondas.jpg';
 

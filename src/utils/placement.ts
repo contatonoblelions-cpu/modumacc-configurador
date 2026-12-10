@@ -9,6 +9,8 @@ export interface PlacedRect {
   noSnap?: boolean;
   /** Faixa aerea (superior): encaixe nos 4 lados so acontece entre modulos superiores. */
   superior?: boolean;
+  /** Torre: so faz ima/encaixe com OUTRAS torres (nunca com modulo normal). */
+  tower?: boolean;
 }
 
 export interface Point {
@@ -74,6 +76,7 @@ export function snapPositionCm(
   room: RoomDimensions,
   yBounds?: YBounds,
   selfSuperior: boolean = false,
+  selfTower: boolean = false,
 ): Point {
   const maxX = Math.max(0, room.widthCm - size.widthCm);
   const minY = yBounds ? yBounds.minY : 0;
@@ -124,6 +127,7 @@ export function snapPositionCm(
   const yCandidates: number[] = [minY, maxY];
   for (const o of others) {
     if (o.noSnap) continue; // geladeira/fogao nao atraem o ima
+    if (!!o.tower !== selfTower) continue; // torre so cola em torre; normal so em normal
     yCandidates.push(o.y);                               // topo alinha com topo
     yCandidates.push(o.y + o.heightCm - size.heightCm);  // base alinha com base
     if (canStackY(o)) {
@@ -144,6 +148,7 @@ export function snapPositionCm(
   const xCandidates: number[] = [0, maxX];
   for (const o of others) {
     if (o.noSnap) continue; // geladeira/fogao nao atraem o ima
+    if (!!o.tower !== selfTower) continue; // torre so cola em torre; normal so em normal
     if (canSideX(o)) {
       xCandidates.push(o.x + o.widthCm);                 // rente a direita do vizinho
       xCandidates.push(o.x - size.widthCm);              // rente a esquerda do vizinho

@@ -1,4 +1,5 @@
 import type { RoomDimensions } from '../types/composition';
+import { isTower } from './towers';
 
 export type ModuleBand = 'superior' | 'base';
 
@@ -57,6 +58,11 @@ export function getBandYRange(
   moduleHeightCm: number,
   name?: string,
 ): { minY: number; maxY: number } {
+  // Torres: livres na vertical (pra empilhar/encaixar uma na outra).
+  if (name && isTower(name)) {
+    const maxY = Math.max(0, room.heightCm - moduleHeightCm);
+    return { minY: 0, maxY };
+  }
   const splitY =
     room.heightCm > COUNTERTOP_HEIGHT_CM
       ? room.heightCm - COUNTERTOP_HEIGHT_CM
