@@ -7,6 +7,7 @@ import { ModuleSchematic } from './ModuleSchematic';
 import { ModulePhoto, hasModulePhoto } from './ModulePhoto';
 import { getFinishSwatch } from '../utils/finishSwatches';
 import { getHandleColor } from '../utils/handleColors';
+import { isTower } from '../utils/towers';
 
 interface Props {
   module: CatalogModule;
@@ -25,6 +26,7 @@ interface Props {
  */
 export function ModuleCard({ module }: Props) {
   const [widthCm, setWidthCm] = useState(module.availableWidths[0] ?? 0);
+  const tower = isTower(module.name);
   const addModule = useConfiguratorStore((s) => s.addModule);
   const finish = useConfiguratorStore((s) => s.finish);
   const finishImageUrl = getFinishSwatch(finish);
@@ -39,10 +41,15 @@ export function ModuleCard({ module }: Props) {
   return (
     <div
       ref={setNodeRef}
-      className={`hidden shrink-0 rounded-xl border border-brand-silver-200 bg-white p-3 shadow-sm transition md:block ${
+      className={`relative hidden shrink-0 rounded-xl border border-brand-silver-200 bg-white p-3 shadow-sm transition md:block ${
         isDragging ? 'opacity-40' : ''
       }`}
     >
+      {tower && (
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-brand-accent-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+          Em breve
+        </span>
+      )}
       <div
         {...listeners}
         {...attributes}
@@ -83,7 +90,7 @@ export function ModuleCard({ module }: Props) {
           <span className="text-xs text-brand-silver-600">{widthCm}cm</span>
         )}
         <span className="text-sm font-semibold text-brand-navy-900">
-          {formatBRL(module.minPriceCents)}
+          {tower ? <span className="text-brand-accent-700">Em breve</span> : formatBRL(module.minPriceCents)}
         </span>
       </div>
 
