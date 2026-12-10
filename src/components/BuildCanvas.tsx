@@ -495,7 +495,7 @@ export function BuildCanvas() {
   const targetBoxH = Math.max(180, availH - 64);
   const targetBoxHDesk = Math.max(260, availH - 88);
   const scale = isMobile
-    ? Math.min(targetBoxH / room.heightCm, widthScale * 3)
+    ? Math.min(targetBoxH / room.heightCm, widthScale) // VD18: parede cabe inteira na tela (sem rolagem horizontal travada)
     : Math.min((availW - 96) / room.widthCm, targetBoxHDesk / room.heightCm);
   const canvasHeight = Math.round(room.heightCm * scale);
   const canvasBoxWidth = Math.round(room.widthCm * scale);
