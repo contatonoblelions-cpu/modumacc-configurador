@@ -198,6 +198,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
                             y: Math.max(0, room.heightCm - fridge.heightCm),
                             widthCm: fridge.widthCm,
                             heightCm: fridge.heightCm,
+                            noSnap: true,
                   });
           }
           const stoveObs = get().stove;
@@ -207,6 +208,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
                             y: Math.max(0, room.heightCm - stoveObs.heightCm),
                             widthCm: stoveObs.widthCm,
                             heightCm: stoveObs.heightCm,
+                            noSnap: true,
                   });
           }
           const band = getModuleBand(mod.name);
