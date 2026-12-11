@@ -155,11 +155,14 @@ export function snapPositionCm(
     // Torre faz ima com torre ou com modulo INFERIOR (base) -- nunca com aereo (superior).
     if (selfTower && o.superior) continue;
     if (o.tower && selfSuperior) continue;
+    // Limitador / ima invisivel de COLUNA: alinha as bordas com qualquer
+    // vizinho, inclusive entre faixas -- os modulos de baixo alinham pela
+    // coluna com os aereos de cima.
+    xCandidates.push(o.x);                             // alinha borda esquerda
+    xCandidates.push(o.x + o.widthCm - size.widthCm);  // alinha borda direita
     if (canSideX(o)) {
-      xCandidates.push(o.x + o.widthCm);                 // rente a direita do vizinho
-      xCandidates.push(o.x - size.widthCm);              // rente a esquerda do vizinho
-      xCandidates.push(o.x);                             // alinha borda esquerda
-      xCandidates.push(o.x + o.widthCm - size.widthCm);  // alinha borda direita
+      xCandidates.push(o.x + o.widthCm);                 // rente a direita do vizinho (mesma faixa)
+      xCandidates.push(o.x - size.widthCm);              // rente a esquerda do vizinho (mesma faixa)
     }
   }
   const snappedX = snapAxis(pos.x, 0, maxX, xCandidates);
