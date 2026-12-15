@@ -490,7 +490,7 @@ export function BuildCanvas() {
   // No celular (coluna estreita) a cozinha larga e baixa ficava numa faixa
   // curta, tomando pouca tela. Aqui a montagem passa a crescer pela ALTURA
   // (até preencher o espaço disponível) e, se ficar mais larga que o celular, rola pro lado.
-  const isMobile = canvasWidth < 700;
+  const isMobile = availW < 700;
   const targetBoxH = Math.max(180, availH - 64);
   const targetBoxHDesk = Math.max(260, availH - 88);
   const scale = isMobile
