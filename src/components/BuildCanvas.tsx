@@ -4,7 +4,6 @@ import { useConfiguratorStore } from '../store/configuratorStore';
 import { formatBRL } from '../api/parseAttributes';
 import { ModuleSchematic } from './ModuleSchematic';
 import { ModulePhoto, hasModulePhoto } from './ModulePhoto';
-import { isTower } from '../utils/towers';
 import { SinkFixture } from './SinkFixture';
 import { getFinishSwatch } from '../utils/finishSwatches';
 import { getHandleColor } from '../utils/handleColors';
@@ -401,7 +400,7 @@ function PlacedModuleBox({
               {m.moduleName}
             </span>
             <span className="text-[9px] text-brand-silver-200 drop-shadow-sm md:text-[10px]">
-              {m.widthCm}cm · {isTower(m.moduleName) ? 'Em breve' : formatBRL(m.resolvedPriceCents ?? m.basePriceCents)}
+              {m.widthCm}cm · {formatBRL(m.resolvedPriceCents ?? m.basePriceCents)}
             </span>
           </div>
         </div>

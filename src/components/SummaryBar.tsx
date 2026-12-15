@@ -3,7 +3,6 @@ import { useConfiguratorStore } from '../store/configuratorStore';
 import { totalPriceCents, formatMeters } from '../utils/layout';
 import { formatBRL } from '../api/parseAttributes';
 import { addAllToCartAndRedirect } from '../utils/cartUrl';
-import { isTower } from '../utils/towers';
 import { AiVisualization } from './AiVisualization';
 
 /**
@@ -30,17 +29,13 @@ export function SummaryBar() {
   // deixa um módulo sair dos limites do espaço informado, então não existe
   // mais um estado de "não cabe" pra bloquear aqui.
   const usedCmTotal = modules.reduce((sum, m) => sum + m.widthCm, 0);
-  // Torres sao preview ("Em breve"): sem preco/carrinho, ficam de fora da
-  // conta do carrinho e NAO travam o checkout dos modulos de cozinha.
-  const realModules = modules.filter((m) => !isTower(m.moduleName));
-  const hasTower = modules.length !== realModules.length;
-  const allResolved = realModules.every((m) => m.resolvedAddToCartUrl);
+  const allResolved = modules.every((m) => m.resolvedAddToCartUrl);
   // Igual a pagina do produto no site: exige escolher cor e (quando o modulo
   // tem) puxador antes de avancar/finalizar -- nada de comprar com o padrao.
   const anyNeedsHandle = modules.some((m) => catalog.find((c) => c.id === m.moduleId)?.hasHandle);
   const needsChoice = modules.length > 0 && (!finish || (anyNeedsHandle && !handle));
   const canProceed = modules.length > 0 && !needsChoice;
-  const canFinish = realModules.length > 0 && !needsChoice && allResolved && !resolving;
+  const canFinish = canProceed && allResolved && !resolving;
 
   async function handleFinish() {
     setRedirecting(true);
@@ -62,9 +57,6 @@ export function SummaryBar() {
           <p className="text-base font-semibold text-brand-navy-900 sm:text-xl">{formatBRL(total)}</p>
               {needsChoice && (
                 <p className="text-[11px] font-medium text-amber-600">Escolha a cor e o puxador para continuar</p>
-              )}
-              {hasTower && (
-                <p className="text-[11px] font-medium text-brand-accent-700">As torres são pré-visualização (Em breve) e não entram no carrinho.</p>
               )}
           {room && step !== 'room' && (
             <p className="text-[11px] text-brand-silver-500 md:hidden">

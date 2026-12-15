@@ -3,7 +3,6 @@ import { useDraggable } from '@dnd-kit/core';
 import type { CatalogModule } from '../types/catalog';
 import { useConfiguratorStore } from '../store/configuratorStore';
 import { ModulePhoto, hasModulePhoto } from './ModulePhoto';
-import { isTower } from '../utils/towers';
 
 interface Props {
   module: CatalogModule;
@@ -23,7 +22,6 @@ export function ModuleChip({ module }: Props) {
   const [widthCm, setWidthCm] = useState(module.availableWidths[0] ?? 0);
   const hasPhoto = hasModulePhoto(module.name);
   const multiWidth = module.availableWidths.length > 1;
-  const tower = isTower(module.name);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     // O id inclui a largura escolhida pra o dnd-kit tratar cada medida como um
@@ -34,11 +32,6 @@ export function ModuleChip({ module }: Props) {
 
   return (
     <div className="relative flex w-[108px] shrink-0 flex-col gap-1 md:hidden">
-      {tower && (
-        <span className="absolute left-1 top-1 z-10 rounded-full bg-brand-accent-700 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">
-          Em breve
-        </span>
-      )}
       <button
         type="button"
         ref={setNodeRef}
