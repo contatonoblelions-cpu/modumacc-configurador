@@ -6,7 +6,7 @@ import { applyWatermark, buildCollageDataUrl, buildRenderModules, generateRender
 import { resolvePositionCm, packedPositionCm, snapPositionCm } from '../utils/placement';
 import type { PlacedRect } from '../utils/placement';
 import { getModuleBand, getBandYRange, getCountertopRatio } from '../utils/bands';
-import { buildTowerModules, isTower } from '../utils/towers';
+import { isTower } from '../utils/towers';
 import { FRIDGE_WIDTH_CM, FRIDGE_HEIGHT_CM } from '../utils/fridge';
 import { STOVE_WIDTH_CM, STOVE_HEIGHT_CM } from '../utils/stove';
 
@@ -132,7 +132,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
     loadCatalog: async () => {
           set({ catalogLoading: true, catalogError: null });
           try {
-                  const catalog = [...(await fetchKitchenModules()), ...buildTowerModules()];
+                  const catalog = await fetchKitchenModules();
                   // Padrao: puxador Aluminio (prata) e cor Branco -- a pessoa avanca direto
                   // sem precisar escolher; se quiser, troca nas bolinhas (pedido do cliente).
                   const finishes = [...new Set(catalog.flatMap((m) => m.availableFinishes))];
