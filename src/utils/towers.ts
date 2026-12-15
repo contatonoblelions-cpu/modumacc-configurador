@@ -44,7 +44,7 @@ export function isTower(name: string): boolean {
 export function towerShapeKey(name: string): string | null {
   const n = norm(name);
   if (!n.includes('torre')) return null;
-  if (n.includes('mista')) return 'torre-mista-70';
+  if (n.includes('mista') || n.includes('nicho')) return 'torre-mista-70';
   if (n.includes('1 porta') || n.includes('1porta')) return 'torre-1porta-50';
   return 'torre-2portas-70';
 }
