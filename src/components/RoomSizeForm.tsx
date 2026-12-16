@@ -102,9 +102,9 @@ export function RoomSizeForm() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-4 py-6">
-      <div className="rounded-2xl border border-white/60 bg-white/70 p-6 shadow-xl shadow-brand-navy-900/5 backdrop-blur-xl sm:p-8">
+    <div className="flex-1 overflow-y-auto overscroll-contain [touch-action:pan-y]">
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 py-6">
+      <div className="my-auto rounded-2xl border border-white/60 bg-white/70 p-6 shadow-xl shadow-brand-navy-900/5 backdrop-blur-xl sm:p-8">
       {/* Chave de ambiente: Cozinha (ativo) | Dormitorio (Em breve). As duas
           clicaveis; Dormitorio mostra um aviso no lugar do formulario. */}
       <div className="mb-6 flex gap-1 rounded-lg bg-brand-silver-100 p-1 text-sm">
