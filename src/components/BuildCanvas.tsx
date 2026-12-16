@@ -499,6 +499,8 @@ export function BuildCanvas() {
   const canvasHeight = Math.round(room.heightCm * scale);
   const canvasBoxWidth = Math.round(room.widthCm * scale);
   const counterRatio = getCountertopRatio(room);
+  // Dormitorio: xadrez em azul mais claro/elegante (pedido do cliente).
+  const gridRGB = room.ambiente === 'dormitorio' ? '125,170,215' : '46,90,121';
 
   return (
     <div ref={outerRef} className="order-1 flex h-[48vh] shrink-0 overflow-hidden p-3 md:order-none md:h-auto md:flex-1 md:overflow-visible md:p-6">
@@ -547,7 +549,7 @@ export function BuildCanvas() {
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(46,90,121,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(46,90,121,0.55) 1px, transparent 1px), linear-gradient(rgba(46,90,121,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(46,90,121,0.16) 1px, transparent 1px)',
+              `linear-gradient(rgba(${gridRGB},0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(${gridRGB},0.55) 1px, transparent 1px), linear-gradient(rgba(${gridRGB},0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(${gridRGB},0.16) 1px, transparent 1px)`,
             backgroundSize: `${50 * scale}px ${50 * scale}px, ${50 * scale}px ${50 * scale}px, ${10 * scale}px ${10 * scale}px, ${10 * scale}px ${10 * scale}px`,
             opacity: 0.12,
           }}

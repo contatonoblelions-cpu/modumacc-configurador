@@ -19,6 +19,9 @@ export function RoomSizeForm() {
   const [stoveHeight, setStoveHeight] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [ambiente, setAmbiente] = useState<'cozinha' | 'dormitorio'>('cozinha');
+  // Acesso de teste do dormitorio: so com ?dorm=1 na URL a chave fica ativa.
+  // Publico continua vendo "Em breve".
+  const dormEnabled = new URLSearchParams(window.location.search).get('dorm') === '1';
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -98,7 +101,7 @@ export function RoomSizeForm() {
       }
     }
     setError(null);
-    setRoom({ widthCm, heightCm, sinkWidthCm, includeFridge, fridgeWidthCm, fridgeHeightCm, includeStove, stoveWidthCm, stoveHeightCm });
+    setRoom({ widthCm, heightCm, ambiente, sinkWidthCm, includeFridge, fridgeWidthCm, fridgeHeightCm, includeStove, stoveWidthCm, stoveHeightCm });
   }
 
   return (
@@ -125,15 +128,17 @@ export function RoomSizeForm() {
           }`}
         >
           Dormitório
+          {!dormEnabled && (
           <span className="rounded-full bg-brand-accent-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
             Em breve
           </span>
+          )}
         </button>
       </div>
 
-      {ambiente === 'cozinha' ? (
+      {ambiente === 'cozinha' || (ambiente === 'dormitorio' && dormEnabled) ? (
       <>
-      <h1 className="mb-2 text-2xl font-semibold text-brand-navy-900">Monte sua cozinha</h1>
+      <h1 className="mb-2 text-2xl font-semibold text-brand-navy-900">{ambiente === 'dormitorio' ? 'Monte seu dormitório' : 'Monte sua cozinha'}</h1>
       <p className="mb-8 text-brand-silver-700">
         Informe as medidas do espaço disponível. Você vai montar a parede
         arrastando os módulos e soltando em qualquer ponto do quadrante —

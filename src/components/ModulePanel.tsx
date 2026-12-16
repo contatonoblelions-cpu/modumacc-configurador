@@ -16,6 +16,8 @@ export function ModulePanel() {
   const catalog = useConfiguratorStore((s) => s.catalog);
   const loading = useConfiguratorStore((s) => s.catalogLoading);
   const error = useConfiguratorStore((s) => s.catalogError);
+  const room = useConfiguratorStore((s) => s.room);
+  const isDorm = room?.ambiente === 'dormitorio';
 
   return (
     <aside className="order-2 w-full flex-1 min-h-0 overflow-y-auto border-t border-brand-silver-200 bg-brand-bg p-2 md:order-none md:w-72 md:flex-none md:overflow-y-auto md:border-t-0 md:border-b-0 md:border-r md:p-4">
@@ -24,6 +26,13 @@ export function ModulePanel() {
         <span className="hidden md:inline">Módulos disponíveis</span>
       </h2>
 
+      {isDorm ? (
+        <div className="rounded-lg border border-dashed border-brand-silver-300 bg-white/60 p-4 text-center">
+          <span className="inline-block rounded-full bg-brand-accent-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Em breve</span>
+          <p className="mt-2 text-xs text-brand-silver-600 md:text-sm">Os módulos de roupeiro chegam já já — a montagem já está pronta pra recebê-los.</p>
+        </div>
+      ) : (
+        <>
       {loading && <p className="text-sm text-brand-silver-600">Carregando catálogo...</p>}
       {error && (
         <p className="text-sm text-red-600">
@@ -53,6 +62,8 @@ export function ModulePanel() {
 
       {/* Seletor de cor + puxador em "bolinhas", logo abaixo dos módulos (pedido do cliente, padrão das lojas de roupa). */}
       <FinishHandleSelector />
+        </>
+      )}
     </aside>
   );
 }
