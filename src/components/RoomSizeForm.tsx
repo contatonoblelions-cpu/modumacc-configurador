@@ -142,7 +142,7 @@ export function RoomSizeForm() {
       <p className="mb-8 text-brand-silver-700">
         Informe as medidas do espaço disponível. Você vai montar a parede
         arrastando os módulos e soltando em qualquer ponto do quadrante —
-        livre, do jeito que preferir montar sua cozinha — ou tocando em
+        livre, do jeito que preferir montar seu espaço — ou tocando em
         "+ Adicionar" pra ir direto pro primeiro espaço livre.
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -173,6 +173,8 @@ export function RoomSizeForm() {
           />
         </div>
 
+{ambiente === 'cozinha' && (
+        <>
         <div>
           <label className="mb-1 block text-sm font-medium text-brand-navy-800">
             Largura da pia (cm) — opcional
@@ -283,6 +285,9 @@ export function RoomSizeForm() {
             </div>
           )}
         </div>
+
+        </>
+        )}
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
