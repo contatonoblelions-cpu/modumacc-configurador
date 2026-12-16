@@ -38,6 +38,10 @@ html, body, #root {
 
 body {
   margin: 0;
+  /* VD19: remove o atraso/ambiguidade do duplo-toque-zoom no mobile, deixando
+     a rolagem responder ao dedo em qualquer ponto (zoom ja desabilitado no
+     index.html). */
+  touch-action: manipulation;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background: var(--color-brand-bg);
   color: var(--color-brand-navy-900);
