@@ -3,6 +3,8 @@
 export interface RoomDimensions {
     widthCm: number;
     heightCm: number;
+    /** Ambiente: cozinha (padrao) ou dormitorio (roupeiros). */
+  ambiente?: 'cozinha' | 'dormitorio';
     /** Largura da pia (cm), opcional. */
   sinkWidthCm?: number;
     /** Se o cliente marcou "incluir geladeira" na tela de medidas. */
