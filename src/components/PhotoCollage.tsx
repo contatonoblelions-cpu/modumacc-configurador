@@ -61,13 +61,13 @@ function Interior() {
   );
 }
 
-/** Uma chama de boca de fogao (fica acesa, com leve tremulada). */
+/** Uma chama de boca de fogao (acesa, com leve tremulada). */
 function Flame({ left, delay }: { left: string; delay: string }) {
   return (
-    <div className="absolute" style={{ left, top: '11%', width: '8%', height: '15%', transform: 'translateX(-50%)' }}>
+    <div className="absolute" style={{ left, top: '1%', width: '7%', height: '9%', transform: 'translateX(-50%)' }}>
       <div className="absolute inset-0" style={{ transformOrigin: 'center bottom', animation: `mmFlame 0.45s ease-in-out ${delay} infinite` }}>
-        <div className="absolute" style={{ left: '15%', bottom: 0, width: '70%', height: '100%', borderRadius: '50% 50% 48% 48% / 62% 62% 38% 38%', background: 'radial-gradient(60% 70% at 50% 75%, #fff4c2 0%, #ffb02e 45%, #ff6a00 80%, rgba(255,106,0,0) 100%)' }} />
-        <div className="absolute" style={{ left: '34%', bottom: 0, width: '32%', height: '55%', borderRadius: '50%', background: 'radial-gradient(60% 70% at 50% 70%, #9fd8ff 0%, #4aa3e0 70%, rgba(74,163,224,0) 100%)' }} />
+        <div className="absolute" style={{ left: '15%', bottom: 0, width: '70%', height: '100%', borderRadius: '50% 50% 48% 48% / 62% 62% 38% 38%', background: 'radial-gradient(60% 70% at 50% 78%, #fff4c2 0%, #ffb02e 42%, #ff6a00 78%, rgba(255,106,0,0) 100%)' }} />
+        <div className="absolute" style={{ left: '34%', bottom: 0, width: '32%', height: '52%', borderRadius: '50%', background: 'radial-gradient(60% 70% at 50% 70%, #cdebff 0%, #4aa3e0 70%, rgba(74,163,224,0) 100%)' }} />
       </div>
     </div>
   );
@@ -130,51 +130,58 @@ function OvenInterior() {
   );
 }
 
-/** Geladeira animada: lado a lado -- congelador (esq) e geladeira (dir), portas uma por vez. */
+/** Geladeira duplex: freezer (cima) e geladeira (baixo), portas uma por vez, comeca fechada. */
 function FridgeFx({ style, openDoor, openFreezer }: { style: CSSProperties; openDoor: boolean; openFreezer: boolean }) {
+  const SPLIT = 0.31; // topo = freezer; resto = geladeira
   return (
     <div className="absolute z-0" style={{ ...style, perspective: '1000px' }}>
-      {/* interiores: esquerda congelador, direita geladeira */}
-      <div className="absolute inset-y-0 overflow-hidden" style={{ left: 0, width: '50%' }}><FreezerInterior /></div>
-      <div className="absolute inset-y-0 overflow-hidden" style={{ left: '50%', width: '50%' }}><FridgeInterior /></div>
-      {/* porta do congelador (esquerda) abre pra esquerda */}
-      <div className="absolute inset-y-0 overflow-hidden" style={{ left: 0, width: '50%' }}>
-        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'left center', transform: openFreezer ? 'rotateY(-110deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
-          <img src={FRIDGE_PHOTO} alt="" className="absolute top-0 h-full object-fill" style={{ left: 0, width: '200%' }} />
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${SPLIT * 100}%` }}><FreezerInterior /></div>
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: `${SPLIT * 100}%`, bottom: 0 }}><FridgeInterior /></div>
+      {/* porta do freezer (cima) */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${SPLIT * 100}%` }}>
+        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'right center', transform: openFreezer ? 'rotateY(108deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
+          <img src={FRIDGE_PHOTO} alt="" className="absolute left-0 w-full object-fill" style={{ top: 0, height: `${(1 / SPLIT) * 100}%` }} />
         </div>
       </div>
-      {/* porta da geladeira (direita) abre pra direita */}
-      <div className="absolute inset-y-0 overflow-hidden" style={{ left: '50%', width: '50%' }}>
-        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'right center', transform: openDoor ? 'rotateY(110deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
-          <img src={FRIDGE_PHOTO} alt="" className="absolute top-0 h-full object-fill" style={{ left: '-100%', width: '200%' }} />
+      {/* porta da geladeira (baixo) */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: `${SPLIT * 100}%`, bottom: 0 }}>
+        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'right center', transform: openDoor ? 'rotateY(108deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
+          <img src={FRIDGE_PHOTO} alt="" className="absolute left-0 w-full object-fill" style={{ bottom: 0, height: `${(1 / (1 - SPLIT)) * 100}%` }} />
         </div>
       </div>
     </div>
   );
 }
 
-/** Fogao animado: porta do forno abre pra baixo (peru dentro) e bocas acesas. */
+/** Fogao: porta do forno abre pra baixo (peru dentro) e 5 bocas acesas em cima. */
 function StoveFx({ style, openOven }: { style: CSSProperties; openOven: boolean }) {
-  const TOPZONE = 0.38; // cooktop + painel (fica estatico); resto e a porta do forno
+  const OVENTOP = 0.24; // cooktop + painel (estatico)
+  const OVENBOT = 0.82; // fim da porta do forno (abaixo sao os pes)
+  const bandH = OVENBOT - OVENTOP;
   return (
     <div className="absolute z-0" style={{ ...style, perspective: '1000px' }}>
-      {/* interior do forno (atras da porta de baixo) */}
-      <div className="absolute inset-x-0 overflow-hidden" style={{ bottom: 0, height: `${(1 - TOPZONE) * 100}%` }}><OvenInterior /></div>
-      {/* cooktop + painel (estatico) */}
-      <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${TOPZONE * 100}%` }}>
-        <img src={STOVE_PHOTO} alt="" className="absolute object-fill" style={{ left: 0, top: 0, width: '100%', height: `${(1 / TOPZONE) * 100}%` }} />
+      {/* interior do forno (atras da porta) */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: `${OVENTOP * 100}%`, height: `${bandH * 100}%` }}><OvenInterior /></div>
+      {/* cooktop + painel (estatico, topo) */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${OVENTOP * 100}%` }}>
+        <img src={STOVE_PHOTO} alt="" className="absolute left-0 w-full object-fill" style={{ top: 0, height: `${(1 / OVENTOP) * 100}%` }} />
       </div>
-      {/* porta do forno (abre pra baixo) */}
-      <div className="absolute inset-x-0 overflow-hidden" style={{ bottom: 0, height: `${(1 - TOPZONE) * 100}%` }}>
-        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'center bottom', transform: openOven ? 'rotateX(82deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
-          <img src={STOVE_PHOTO} alt="" className="absolute object-fill" style={{ left: 0, bottom: 0, width: '100%', height: `${(1 / (1 - TOPZONE)) * 100}%` }} />
+      {/* pes (estatico, base) */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: `${OVENBOT * 100}%`, bottom: 0 }}>
+        <img src={STOVE_PHOTO} alt="" className="absolute left-0 w-full object-fill" style={{ bottom: 0, height: `${(1 / (1 - OVENBOT)) * 100}%` }} />
+      </div>
+      {/* porta do forno (meio) abre pra baixo */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: `${OVENTOP * 100}%`, height: `${bandH * 100}%` }}>
+        <div className="absolute inset-0 overflow-hidden" style={{ transformOrigin: 'center bottom', transform: openOven ? 'rotateX(80deg)' : 'none', transition: DOOR_TRANSITION, backfaceVisibility: 'hidden' }}>
+          <img src={STOVE_PHOTO} alt="" className="absolute left-0 w-full object-fill" style={{ top: `${-(OVENTOP / bandH) * 100}%`, height: `${(1 / bandH) * 100}%` }} />
         </div>
       </div>
       {/* bocas acesas em cima */}
       <Flame left="18%" delay="0s" />
-      <Flame left="39%" delay="0.15s" />
-      <Flame left="60%" delay="0.3s" />
-      <Flame left="81%" delay="0.1s" />
+      <Flame left="34%" delay="0.12s" />
+      <Flame left="50%" delay="0.24s" />
+      <Flame left="66%" delay="0.08s" />
+      <Flame left="82%" delay="0.18s" />
     </div>
   );
 }
