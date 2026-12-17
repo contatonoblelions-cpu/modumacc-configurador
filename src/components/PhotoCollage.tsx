@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useConfiguratorStore } from '../store/configuratorStore';
 import { ModulePhoto, hasModulePhoto } from './ModulePhoto';
 import { ModuleSchematic } from './ModuleSchematic';
+import { SinkFixture } from './SinkFixture';
 import { getFinishSwatch } from '../utils/finishSwatches';
 import { getHandleColor } from '../utils/handleColors';
 import { getCountertopRatio } from '../utils/bands';
@@ -34,6 +35,13 @@ function classifyAnim(name: string): AnimKind {
 const DOOR_TOP_FRACTION = 0.46;
 /** Quantas gavetas um gaveteiro tem (aproximacao visual). */
 const DRAWER_COUNT = 3;
+
+/** Quantas portas o modulo tem (pelo nome: '2 Portas' -> 2, '1 Porta' -> 1). */
+function doorCount(name: string): number {
+  const mnum = name.toLowerCase().match(/(\d+)\s*porta/);
+  if (mnum) { const n = parseInt(mnum[1], 10); if (n >= 1 && n <= 6) return n; }
+  return 1;
+}
 
 /** Passo da animacao: qual modulo e qual parte esta aberta agora. */
 interface Step {
@@ -86,7 +94,7 @@ export function PhotoCollage() {
   const kinds = modules.map((m) => classifyAnim(m.moduleName));
   const steps: Step[] = [];
   kinds.forEach((k, mi) => {
-    if (k === 'door' || k === 'doorTop') steps.push({ mi, part: 'door' });
+    if (k === 'door' || k === 'doorTop') { const dn = doorCount(modules[mi].moduleName); for (let d = 0; d < dn; d++) steps.push({ mi, part: 'door', d }); }
     else if (k === 'flip') steps.push({ mi, part: 'flip' });
     else if (k === 'drawer') for (let d = 0; d < DRAWER_COUNT; d++) steps.push({ mi, part: 'drawer', d });
   });
@@ -193,10 +201,9 @@ export function PhotoCollage() {
 
     // PORTA: inteira (door) ou so o topo (doorTop, quando ha nicho embaixo).
     const frac = kind === 'doorTop' ? DOOR_TOP_FRACTION : 1;
-    const isOpen = !!cur && cur.mi === mi && cur.part === 'door';
+    const dn = doorCount(m.moduleName);
     return (
       <div key={m.instanceId} className="absolute rounded-[2px]" style={boxStyle}>
-        {/* Parte de baixo ESTATICA (nicho), so quando frac < 1 */}
         {frac < 1 && (
           <div className="absolute inset-x-0 overflow-hidden ring-1 ring-black/10" style={{ top: `${frac * 100}%`, height: `${(1 - frac) * 100}%` }}>
             <div className="absolute inset-x-0" style={{ bottom: 0, height: `${(1 / (1 - frac)) * 100}%` }}>
@@ -204,17 +211,29 @@ export function PhotoCollage() {
             </div>
           </div>
         )}
-        {/* Parte de cima: porta que gira, com interior atras */}
-        <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${frac * 100}%` }}>
+        <div className="absolute inset-x-0" style={{ top: 0, height: `${frac * 100}%` }}>
           <Interior />
-          <div
-            className="absolute inset-0 overflow-hidden ring-1 ring-black/10"
-            style={{ transformOrigin: 'left center', transform: isOpen ? 'rotateY(-88deg)' : 'none', transition: doorTransition, backfaceVisibility: 'hidden' }}
-          >
-            <div className="absolute inset-x-0" style={{ top: 0, height: `${(1 / frac) * 100}%` }}>
-              {front}
-            </div>
-          </div>
+          {Array.from({ length: dn }).map((_, k) => {
+            const isOpen = !!cur && cur.mi === mi && cur.part === 'door' && cur.d === k;
+            const hingeLeft = k < dn / 2;
+            return (
+              <div key={k} className="absolute overflow-hidden" style={{ left: `${(k / dn) * 100}%`, top: 0, width: `${100 / dn}%`, height: '100%' }}>
+                <div
+                  className="absolute inset-0 overflow-hidden ring-1 ring-black/10"
+                  style={{
+                    transformOrigin: hingeLeft ? 'left center' : 'right center',
+                    transform: isOpen ? (hingeLeft ? 'rotateY(-100deg)' : 'rotateY(100deg)') : 'none',
+                    transition: doorTransition,
+                    backfaceVisibility: 'hidden',
+                  }}
+                >
+                  <div className="absolute" style={{ left: `${-k * 100}%`, top: 0, width: `${dn * 100}%`, height: `${(1 / frac) * 100}%` }}>
+                    {front}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -277,32 +296,17 @@ export function PhotoCollage() {
                 className="absolute z-30"
                 style={{
                   left: `${(sink.offsetXCm / room.widthCm) * 100}%`,
-                  top: `${counterRatio * 100}%`,
+                  top: `${counterRatio * 100 - 13}%`,
                   width: `${(sink.widthCm / room.widthCm) * 100}%`,
-                  height: '9%',
+                  height: '13%',
                 }}
               >
-                <div
-                  className="absolute"
-                  style={{
-                    left: '46%',
-                    bottom: '55%',
-                    width: '6%',
-                    height: '85%',
-                    background: 'linear-gradient(90deg, #8a929a, #c8cfd5, #7d858c)',
-                    borderRadius: 2,
-                  }}
-                />
-                <div
-                  className="absolute inset-x-0"
-                  style={{
-                    top: '55%',
-                    height: '30%',
-                    background: 'linear-gradient(180deg, #3a3f44 0%, #23272b 55%, #15181b 100%)',
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
-                    borderRadius: 2,
-                  }}
-                />
+                {/* Torneira apoiada EM CIMA da bancada (acima dos modulos inferiores). */}
+                <div className="absolute" style={{ left: '50%', bottom: '10%', transform: 'translateX(-50%)', width: '16%', minWidth: 7, height: '94%' }}>
+                  <SinkFixture className="h-full w-full drop-shadow" />
+                </div>
+                {/* Fio fino da bancada, exatamente na linha de topo dos modulos de baixo. */}
+                <div className="absolute inset-x-0" style={{ bottom: 0, height: '10%', background: 'linear-gradient(180deg,#3a3f44,#15181b)', borderRadius: 2, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)' }} />
               </div>
             )}
           </div>
