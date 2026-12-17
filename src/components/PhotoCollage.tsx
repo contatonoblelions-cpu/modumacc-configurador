@@ -24,6 +24,16 @@ import { STOVE_PHOTO } from '../utils/stove';
  * o botão "Refinar com IA" logo ao lado pra quem quiser o acabamento
  * realista (luz/sombra) por cima.
  */
+// Classifica a animacao de cada modulo pelo nome: porta gira, gaveta desliza,
+// basculante levanta; o resto (nicho, microondas) fica parado.
+function classifyAnim(name: string): 'door' | 'drawer' | 'flip' | 'static' {
+  const n = name.toLowerCase();
+  if (n.includes('porta')) return 'door';
+  if (n.includes('gavet')) return 'drawer';
+  if (n.includes('basculante')) return 'flip';
+  return 'static';
+}
+
 export function PhotoCollage() {
   const roomPhoto = useConfiguratorStore((s) => s.roomPhoto);
   const room = useConfiguratorStore((s) => s.room);
@@ -36,28 +46,31 @@ export function PhotoCollage() {
   const fridge = useConfiguratorStore((s) => s.fridge);
   const stove = useConfiguratorStore((s) => s.stove);
 
-  // Animacao: abre a porta de cada armario, um por vez, em sequencia, repetindo.
+  // Animacao: abre cada modulo que tem porta/gaveta/basculante, um por vez, em loop.
+  const animKinds = modules.map((m) => classifyAnim(m.moduleName));
+  const animSeqKey = animKinds.map((k, i) => (k !== 'static' ? i : -1)).filter((i) => i >= 0).join(',');
   const [openIdx, setOpenIdx] = useState(-1);
   useEffect(() => {
-    if (modules.length === 0) { setOpenIdx(-1); return; }
-    let idx = 0;
+    const seq = animSeqKey ? animSeqKey.split(',').map(Number) : [];
+    if (seq.length === 0) { setOpenIdx(-1); return; }
+    let p = 0;
     let aberto = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       if (!aberto) {
-        setOpenIdx(idx);
+        setOpenIdx(seq[p]);
         aberto = true;
         timer = setTimeout(tick, 1500);
       } else {
         setOpenIdx(-1);
         aberto = false;
-        idx = (idx + 1) % modules.length;
+        p = (p + 1) % seq.length;
         timer = setTimeout(tick, 650);
       }
     };
     timer = setTimeout(tick, 600);
     return () => clearTimeout(timer);
-  }, [modules.length]);
+  }, [animSeqKey]);
 
   if (!room) return null;
   const counterRatio = getCountertopRatio(room);
@@ -129,6 +142,15 @@ export function PhotoCollage() {
               const height = (m.heightCm / room.heightCm) * 100;
               const mHasPhoto = hasModulePhoto(m.moduleName);
               const isOpen = openIdx === i;
+              const kind = animKinds[i];
+              const openOrigin = kind === 'flip' ? 'center top' : 'left center';
+              const openTransform = !isOpen
+                ? 'none'
+                : kind === 'flip'
+                  ? 'rotateX(78deg)'
+                  : kind === 'drawer'
+                    ? 'translateY(16%) scale(1.04)'
+                    : 'rotateY(-88deg)';
 
               return (
                 <div
@@ -159,8 +181,8 @@ export function PhotoCollage() {
                   <div
                     className="absolute inset-0 overflow-hidden rounded-[2px] ring-1 ring-black/10"
                     style={{
-                      transformOrigin: 'left center',
-                      transform: isOpen ? 'rotateY(-88deg)' : 'rotateY(0deg)',
+                      transformOrigin: openOrigin,
+                      transform: openTransform,
                       transition: 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)',
                       backfaceVisibility: 'hidden',
                     }}
