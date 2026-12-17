@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useConfiguratorStore } from '../store/configuratorStore';
 import { ModulePhoto, hasModulePhoto } from './ModulePhoto';
 import { ModuleSchematic } from './ModuleSchematic';
@@ -34,6 +35,29 @@ export function PhotoCollage() {
   const sink = useConfiguratorStore((s) => s.sink);
   const fridge = useConfiguratorStore((s) => s.fridge);
   const stove = useConfiguratorStore((s) => s.stove);
+
+  // Animacao: abre a porta de cada armario, um por vez, em sequencia, repetindo.
+  const [openIdx, setOpenIdx] = useState(-1);
+  useEffect(() => {
+    if (modules.length === 0) { setOpenIdx(-1); return; }
+    let idx = 0;
+    let aberto = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (!aberto) {
+        setOpenIdx(idx);
+        aberto = true;
+        timer = setTimeout(tick, 1500);
+      } else {
+        setOpenIdx(-1);
+        aberto = false;
+        idx = (idx + 1) % modules.length;
+        timer = setTimeout(tick, 650);
+      }
+    };
+    timer = setTimeout(tick, 600);
+    return () => clearTimeout(timer);
+  }, [modules.length]);
 
   if (!room) return null;
   const counterRatio = getCountertopRatio(room);
@@ -98,34 +122,56 @@ export function PhotoCollage() {
                 }}
               />
             )}
-            {modules.map((m) => {
+            {modules.map((m, i) => {
               const left = (m.offsetXCm / room.widthCm) * 100;
               const top = (m.offsetYCm / room.heightCm) * 100;
               const width = (m.widthCm / room.widthCm) * 100;
               const height = (m.heightCm / room.heightCm) * 100;
-              const hasPhoto = hasModulePhoto(m.moduleName);
+              const mHasPhoto = hasModulePhoto(m.moduleName);
+              const isOpen = openIdx === i;
 
               return (
                 <div
                   key={m.instanceId}
-                  className="absolute overflow-hidden rounded-[2px] ring-1 ring-black/10"
+                  className="absolute rounded-[2px]"
                   style={{
-                    left: `${left}%`,
-                    top: `${top}%`,
-                    width: `${width}%`,
-                    height: `${height}%`,
+                    left: left + '%',
+                    top: top + '%',
+                    width: width + '%',
+                    height: height + '%',
+                    perspective: '900px',
+                    zIndex: isOpen ? 20 : 10,
                   }}
                 >
-                  {hasPhoto ? (
-                                  <ModulePhoto name={m.moduleName} finish={finish} handle={handle} className="h-full w-full" />
-                  ) : (
-                    <ModuleSchematic
-                      name={m.moduleName}
-                      finishImageUrl={finishImageUrl}
-                      handleColor={handleColor}
-                      className="h-full w-full"
-                    />
-                  )}
+                  {/* Interior desenhado (atras da porta) */}
+                  <div
+                    className="absolute inset-0 overflow-hidden rounded-[2px]"
+                    style={{
+                      background: 'linear-gradient(180deg, #efe9df 0%, #ddd2c0 100%)',
+                      boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.30), inset 0 -2px 6px rgba(0,0,0,0.15)',
+                    }}
+                  >
+                    <div className="absolute inset-x-0" style={{ top: '34%', height: '2px', background: 'rgba(0,0,0,0.14)', boxShadow: '0 2px 3px rgba(0,0,0,0.12)' }} />
+                    <div className="absolute inset-x-0" style={{ top: '66%', height: '2px', background: 'rgba(0,0,0,0.14)', boxShadow: '0 2px 3px rgba(0,0,0,0.12)' }} />
+                  </div>
+
+                  {/* Porta (frente) -- gira no eixo lateral pra abrir */}
+                  <div
+                    className="absolute inset-0 overflow-hidden rounded-[2px] ring-1 ring-black/10"
+                    style={{
+                      transformOrigin: 'left center',
+                      transform: isOpen ? 'rotateY(-88deg)' : 'rotateY(0deg)',
+                      transition: 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)',
+                      backfaceVisibility: 'hidden',
+                    }}
+                  >
+                    {mHasPhoto ? (
+                      <ModulePhoto name={m.moduleName} finish={finish} handle={handle} className="h-full w-full" />
+                    ) : (
+                      <ModuleSchematic name={m.moduleName} finishImageUrl={finishImageUrl} handleColor={handleColor} className="h-full w-full" />
+                    )}
+                    <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0))', opacity: isOpen ? 1 : 0, transition: 'opacity 0.9s' }} />
+                  </div>
                 </div>
               );
             })}
