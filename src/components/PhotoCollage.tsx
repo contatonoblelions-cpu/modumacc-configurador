@@ -85,8 +85,7 @@ export function PhotoCollage() {
   // Monta a lista de passos (so modulos animaveis). Gaveteiro vira varios passos.
   const kinds = modules.map((m) => classifyAnim(m.moduleName));
   const steps: Step[] = [];
-  modules.forEach((m, mi) => {
-    const k = kinds[mi];
+  kinds.forEach((k, mi) => {
     if (k === 'door' || k === 'doorTop') steps.push({ mi, part: 'door' });
     else if (k === 'flip') steps.push({ mi, part: 'flip' });
     else if (k === 'drawer') for (let d = 0; d < DRAWER_COUNT; d++) steps.push({ mi, part: 'drawer', d });
