@@ -8,32 +8,68 @@ import { getCountertopRatio } from '../utils/bands';
 import { FRIDGE_PHOTO } from '../utils/fridge';
 import { STOVE_PHOTO } from '../utils/stove';
 
+type AnimKind = 'door' | 'doorTop' | 'drawer' | 'flip' | 'static';
+
 /**
- * Colagem PRECISA — cola as fotos reais dos módulos (já na cor certa,
- * `ModulePhoto.tsx`) direto em cima da foto do ambiente que o cliente
- * enviou, na posição e proporção exatas da composição que ele montou.
- *
- * Diferente do botão "Gerar com IA" (`generateAiRender` na store, que manda
- * tudo pro Gemini RECRIAR a cena do zero) — aqui não tem IA nenhuma, é um
- * recorte-e-cola de verdade: instantâneo, sem custo, e garantidamente fiel
- * ao que foi montado (mesma posição/proporção, sem "imaginação" da IA).
- * Compensação: como não sabemos onde fica a parede de verdade na foto (não
- * tem detecção de perspectiva), o quadro fica centralizado por cima da foto
- * — é uma aproximação da posição, não um encaixe perspectivamente correto
- * como seria com visão computacional. Por isso a legenda avisando disso, e
- * o botão "Refinar com IA" logo ao lado pra quem quiser o acabamento
- * realista (luz/sombra) por cima.
+ * Classifica a animacao de cada modulo pelo nome:
+ * - porta (sem nicho) -> porta inteira gira (door)
+ * - porta + nicho (ex. Torre 2 Portas com Nicho) -> so a parte das portas (topo)
+ *   gira; o nicho (vaos abertos, embaixo) fica parado (doorTop)
+ * - gaveteiro/gavetas -> cada gaveta desliza, uma por vez (drawer)
+ * - basculante -> levanta (flip)
+ * - nicho, microondas, cooktop e cia -> nao anima (static)
  */
-// Classifica a animacao de cada modulo pelo nome: porta gira, gaveta desliza,
-// basculante levanta; o resto (nicho, microondas) fica parado.
-function classifyAnim(name: string): 'door' | 'drawer' | 'flip' | 'static' {
+function classifyAnim(name: string): AnimKind {
   const n = name.toLowerCase();
-  if (n.includes('porta')) return 'door';
+  const hasPorta = n.includes('porta');
+  const hasNicho = n.includes('nicho');
+  if (hasPorta && hasNicho) return 'doorTop';
+  if (hasPorta) return 'door';
   if (n.includes('gavet')) return 'drawer';
   if (n.includes('basculante')) return 'flip';
   return 'static';
 }
 
+/** Fracao do topo ocupada pelas portas num modulo "portas + nicho". */
+const DOOR_TOP_FRACTION = 0.46;
+/** Quantas gavetas um gaveteiro tem (aproximacao visual). */
+const DRAWER_COUNT = 3;
+
+/** Passo da animacao: qual modulo e qual parte esta aberta agora. */
+interface Step {
+  mi: number;
+  part: 'door' | 'flip' | 'drawer';
+  d?: number;
+}
+
+/** Interior desenhado (fundo branco + prateleira + alguns itens simulados). */
+function Interior() {
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden rounded-[2px]"
+      style={{
+        background: 'linear-gradient(180deg, #ffffff 0%, #f1f1ef 100%)',
+        boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.28), inset 0 -2px 6px rgba(0,0,0,0.12)',
+      }}
+    >
+      {/* prateleira do meio */}
+      <div className="absolute inset-x-0" style={{ top: '50%', height: '3px', background: 'rgba(0,0,0,0.12)', boxShadow: '0 3px 4px rgba(0,0,0,0.12)' }} />
+      {/* itens (latas / pote / garrafa) simulados */}
+      <div className="absolute" style={{ left: '10%', top: '26%', width: '15%', height: '20%', borderRadius: 3, background: 'linear-gradient(180deg,#d4613f,#b24a2c)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,0.25)' }} />
+      <div className="absolute" style={{ left: '30%', top: '28%', width: '13%', height: '18%', borderRadius: 3, background: 'linear-gradient(180deg,#4a7fb0,#355f86)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,0.25)' }} />
+      <div className="absolute" style={{ left: '66%', top: '20%', width: '12%', height: '26%', borderRadius: '6px 6px 2px 2px', background: 'linear-gradient(180deg,#7cae6b,#5d8a50)' }} />
+      <div className="absolute" style={{ left: '14%', top: '60%', width: '20%', height: '30%', borderRadius: 4, background: 'linear-gradient(180deg,#e6c15a,#c89f3b)' }} />
+      <div className="absolute" style={{ left: '46%', top: '58%', width: '14%', height: '34%', borderRadius: '7px 7px 3px 3px', background: 'linear-gradient(180deg,#b7c2cc,#8c99a4)' }} />
+    </div>
+  );
+}
+
+/**
+ * Colagem PRECISA + ANIMACAO: cola as fotos reais dos modulos na posicao
+ * exata, e ao abrir a visualizacao "abre" cada modulo que tem porta/gaveta,
+ * um por vez, em loop, revelando um interior desenhado. Nicho/microondas
+ * (sem porta) ficam parados.
+ */
 export function PhotoCollage() {
   const roomPhoto = useConfiguratorStore((s) => s.roomPhoto);
   const room = useConfiguratorStore((s) => s.room);
@@ -46,35 +82,144 @@ export function PhotoCollage() {
   const fridge = useConfiguratorStore((s) => s.fridge);
   const stove = useConfiguratorStore((s) => s.stove);
 
-  // Animacao: abre cada modulo que tem porta/gaveta/basculante, um por vez, em loop.
-  const animKinds = modules.map((m) => classifyAnim(m.moduleName));
-  const animSeqKey = animKinds.map((k, i) => (k !== 'static' ? i : -1)).filter((i) => i >= 0).join(',');
-  const [openIdx, setOpenIdx] = useState(-1);
+  // Monta a lista de passos (so modulos animaveis). Gaveteiro vira varios passos.
+  const kinds = modules.map((m) => classifyAnim(m.moduleName));
+  const steps: Step[] = [];
+  modules.forEach((m, mi) => {
+    const k = kinds[mi];
+    if (k === 'door' || k === 'doorTop') steps.push({ mi, part: 'door' });
+    else if (k === 'flip') steps.push({ mi, part: 'flip' });
+    else if (k === 'drawer') for (let d = 0; d < DRAWER_COUNT; d++) steps.push({ mi, part: 'drawer', d });
+  });
+  const stepsKey = steps.map((s) => `${s.mi}.${s.part}.${s.d ?? ''}`).join('|');
+
+  const [stepIdx, setStepIdx] = useState(-1);
   useEffect(() => {
-    const seq = animSeqKey ? animSeqKey.split(',').map(Number) : [];
-    if (seq.length === 0) { setOpenIdx(-1); return; }
+    const total = stepsKey ? stepsKey.split('|').length : 0;
+    if (total === 0) { setStepIdx(-1); return; }
     let p = 0;
     let aberto = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
-      if (!aberto) {
-        setOpenIdx(seq[p]);
-        aberto = true;
-        timer = setTimeout(tick, 1500);
-      } else {
-        setOpenIdx(-1);
-        aberto = false;
-        p = (p + 1) % seq.length;
-        timer = setTimeout(tick, 650);
-      }
+      if (!aberto) { setStepIdx(p); aberto = true; timer = setTimeout(tick, 1400); }
+      else { setStepIdx(-1); aberto = false; p = (p + 1) % total; timer = setTimeout(tick, 550); }
     };
     timer = setTimeout(tick, 600);
     return () => clearTimeout(timer);
-  }, [animSeqKey]);
+  }, [stepsKey]);
 
   if (!room) return null;
   const counterRatio = getCountertopRatio(room);
   const hasPhoto = Boolean(roomPhoto);
+  const cur = stepIdx >= 0 && stepIdx < steps.length ? steps[stepIdx] : null;
+
+  const doorTransition = 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)';
+
+  function renderModule(m: (typeof modules)[number], mi: number) {
+    const left = (m.offsetXCm / room!.widthCm) * 100;
+    const top = (m.offsetYCm / room!.heightCm) * 100;
+    const width = (m.widthCm / room!.widthCm) * 100;
+    const height = (m.heightCm / room!.heightCm) * 100;
+    const kind = kinds[mi];
+    const photo = hasModulePhoto(m.moduleName);
+
+    const boxStyle = {
+      left: `${left}%`,
+      top: `${top}%`,
+      width: `${width}%`,
+      height: `${height}%`,
+      perspective: '900px',
+      zIndex: cur && cur.mi === mi ? 20 : 10,
+    };
+
+    const front = photo ? (
+      <ModulePhoto name={m.moduleName} finish={finish} handle={handle} objectFit="fill" className="h-full w-full" />
+    ) : (
+      <ModuleSchematic name={m.moduleName} finishImageUrl={finishImageUrl} handleColor={handleColor} className="h-full w-full" />
+    );
+
+    // Sem animacao (nicho, microondas...) ou sem foto: so a frente estatica.
+    if (kind === 'static' || !photo) {
+      return (
+        <div key={m.instanceId} className="absolute overflow-hidden rounded-[2px] ring-1 ring-black/10" style={{ ...boxStyle, perspective: undefined }}>
+          {front}
+        </div>
+      );
+    }
+
+    // GAVETEIRO: cada gaveta e uma fatia da frente que desliza pra fora.
+    if (kind === 'drawer') {
+      return (
+        <div key={m.instanceId} className="absolute rounded-[2px]" style={boxStyle}>
+          <Interior />
+          {Array.from({ length: DRAWER_COUNT }).map((_, d) => {
+            const isOpen = !!cur && cur.mi === mi && cur.part === 'drawer' && cur.d === d;
+            return (
+              <div key={d} className="absolute inset-x-0 overflow-hidden" style={{ top: `${(d / DRAWER_COUNT) * 100}%`, height: `${100 / DRAWER_COUNT}%` }}>
+                <div
+                  className="absolute inset-0 overflow-hidden ring-1 ring-black/10"
+                  style={{
+                    transform: isOpen ? 'translateY(52%) scale(1.03)' : 'none',
+                    transition: 'transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: isOpen ? '0 8px 14px rgba(0,0,0,0.35)' : 'none',
+                    zIndex: isOpen ? 5 : 1,
+                  }}
+                >
+                  <div className="absolute inset-x-0" style={{ top: `${-d * 100}%`, height: `${DRAWER_COUNT * 100}%` }}>
+                    {front}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // BASCULANTE: a frente levanta (gira no eixo de cima).
+    if (kind === 'flip') {
+      const isOpen = !!cur && cur.mi === mi && cur.part === 'flip';
+      return (
+        <div key={m.instanceId} className="absolute rounded-[2px]" style={boxStyle}>
+          <Interior />
+          <div
+            className="absolute inset-0 overflow-hidden rounded-[2px] ring-1 ring-black/10"
+            style={{ transformOrigin: 'center top', transform: isOpen ? 'rotateX(78deg)' : 'none', transition: doorTransition, backfaceVisibility: 'hidden' }}
+          >
+            {front}
+          </div>
+        </div>
+      );
+    }
+
+    // PORTA: inteira (door) ou so o topo (doorTop, quando ha nicho embaixo).
+    const frac = kind === 'doorTop' ? DOOR_TOP_FRACTION : 1;
+    const isOpen = !!cur && cur.mi === mi && cur.part === 'door';
+    return (
+      <div key={m.instanceId} className="absolute rounded-[2px]" style={boxStyle}>
+        {/* Parte de baixo ESTATICA (nicho), so quando frac < 1 */}
+        {frac < 1 && (
+          <div className="absolute inset-x-0 overflow-hidden ring-1 ring-black/10" style={{ top: `${frac * 100}%`, height: `${(1 - frac) * 100}%` }}>
+            <div className="absolute inset-x-0" style={{ bottom: 0, height: `${(1 / (1 - frac)) * 100}%` }}>
+              {front}
+            </div>
+          </div>
+        )}
+        {/* Parte de cima: porta que gira, com interior atras */}
+        <div className="absolute inset-x-0 overflow-hidden" style={{ top: 0, height: `${frac * 100}%` }}>
+          <Interior />
+          <div
+            className="absolute inset-0 overflow-hidden ring-1 ring-black/10"
+            style={{ transformOrigin: 'left center', transform: isOpen ? 'rotateY(-88deg)' : 'none', transition: doorTransition, backfaceVisibility: 'hidden' }}
+          >
+            <div className="absolute inset-x-0" style={{ top: 0, height: `${(1 / frac) * 100}%` }}>
+              {front}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -92,14 +237,6 @@ export function PhotoCollage() {
           />
         )}
 
-        {/*
-          Quadro com a composição montada, centralizado por cima da foto na
-          proporção real do espaço informado (largura x altura). Cada módulo
-          usa a MESMA posição (offsetXCm/offsetYCm) e tamanho (widthCm/
-          heightCm) de `BuildCanvas.tsx`, só que em % relativo a esse quadro
-          em vez de px — daí "precisa": é a montagem exata, só reposicionada
-          pra caber em cima de qualquer foto.
-        */}
         <div
           className={
             hasPhoto
@@ -135,68 +272,7 @@ export function PhotoCollage() {
                 }}
               />
             )}
-            {modules.map((m, i) => {
-              const left = (m.offsetXCm / room.widthCm) * 100;
-              const top = (m.offsetYCm / room.heightCm) * 100;
-              const width = (m.widthCm / room.widthCm) * 100;
-              const height = (m.heightCm / room.heightCm) * 100;
-              const mHasPhoto = hasModulePhoto(m.moduleName);
-              const isOpen = openIdx === i;
-              const kind = animKinds[i];
-              const openOrigin = kind === 'flip' ? 'center top' : 'left center';
-              const openTransform = !isOpen
-                ? 'none'
-                : kind === 'flip'
-                  ? 'rotateX(78deg)'
-                  : kind === 'drawer'
-                    ? 'translateY(16%) scale(1.04)'
-                    : 'rotateY(-88deg)';
-
-              return (
-                <div
-                  key={m.instanceId}
-                  className="absolute rounded-[2px]"
-                  style={{
-                    left: left + '%',
-                    top: top + '%',
-                    width: width + '%',
-                    height: height + '%',
-                    perspective: '900px',
-                    zIndex: isOpen ? 20 : 10,
-                  }}
-                >
-                  {/* Interior desenhado (atras da porta) */}
-                  <div
-                    className="absolute inset-0 overflow-hidden rounded-[2px]"
-                    style={{
-                      background: 'linear-gradient(180deg, #efe9df 0%, #ddd2c0 100%)',
-                      boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.30), inset 0 -2px 6px rgba(0,0,0,0.15)',
-                    }}
-                  >
-                    <div className="absolute inset-x-0" style={{ top: '34%', height: '2px', background: 'rgba(0,0,0,0.14)', boxShadow: '0 2px 3px rgba(0,0,0,0.12)' }} />
-                    <div className="absolute inset-x-0" style={{ top: '66%', height: '2px', background: 'rgba(0,0,0,0.14)', boxShadow: '0 2px 3px rgba(0,0,0,0.12)' }} />
-                  </div>
-
-                  {/* Porta (frente) -- gira no eixo lateral pra abrir */}
-                  <div
-                    className="absolute inset-0 overflow-hidden rounded-[2px] ring-1 ring-black/10"
-                    style={{
-                      transformOrigin: openOrigin,
-                      transform: openTransform,
-                      transition: 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)',
-                      backfaceVisibility: 'hidden',
-                    }}
-                  >
-                    {mHasPhoto ? (
-                      <ModulePhoto name={m.moduleName} finish={finish} handle={handle} className="h-full w-full" />
-                    ) : (
-                      <ModuleSchematic name={m.moduleName} finishImageUrl={finishImageUrl} handleColor={handleColor} className="h-full w-full" />
-                    )}
-                    <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0))', opacity: isOpen ? 1 : 0, transition: 'opacity 0.9s' }} />
-                  </div>
-                </div>
-              );
-            })}
+            {modules.map((m, mi) => renderModule(m, mi))}
             {sink && (
               <div
                 className="absolute z-30"
@@ -242,4 +318,3 @@ export function PhotoCollage() {
     </div>
   );
 }
-
